@@ -1,5 +1,6 @@
 package com.rux.wordle.services;
 
+import com.rux.wordle.exceptions.ExceptionFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -8,32 +9,49 @@ import java.util.stream.Collectors;
 @Service
 public class WordService {
 
-    public static final List<String> WORDS = Arrays.asList(
+    public static List<String> guesses = new ArrayList<>();
+
+    public static final List<String> POSSIBLE_ANSWERS = Arrays.asList(
             "grape", "peach", "berry", "mango", "apple"
     );
-    public static final int INDEX = 1;
+
+    public static final List<String> VALID_WORDS = Arrays.asList(
+            "grape", "peach", "berry", "mango", "apple", "plumb", "lemon", "cherry", "melon", "cider", "bread", "crane", "slate", "flame", "blush", "pride", "stone", "table", "chair", "plant"
+    );
+
+    public static int INDEX = 1;
 
     public static String checkGuess(String guess) {
-        // Commented for testing purposes before adding a more extensive word list
-//        if (!isValidWord(guess)) {
-//            ExceptionFactory.invalidWordException();
-//        }
+        if (!isValidWord(guess)) {
+            ExceptionFactory.invalidWordException();
+        }
+
+        guesses.add(guess);
 
         if (isWordOfTheDay(guess)) {
+            moveIndex();
             return "Correct! You've guessed the word of the day.";
+        }
+
+        if (guesses.size() >= 6) {
+            String wordOfDay = POSSIBLE_ANSWERS.get(INDEX);
+            moveIndex();
+            return "Game over! You've used all your attempts. The word of the day was: " + wordOfDay;
         }
 
         return checkWrongGuess(guess);
     }
 
     private static boolean isValidWord(String word) {
-        System.out.println("The word is: " + word);
-        return WORDS.contains(word);
+        if (word == null || word.length() != 5) {
+            return false;
+        }
+        return VALID_WORDS.contains(word);
     }
 
     private static String checkWrongGuess(String guess) {
         guess = guess.toLowerCase();
-        String wordOfDay = WORDS.get(INDEX).toLowerCase();
+        String wordOfDay = POSSIBLE_ANSWERS.get(INDEX).toLowerCase();
 
         Map<Integer, String> indexStatus = new LinkedHashMap<>();
         // idea: create two maps for the two words -> letter, nrOfOccurrences
@@ -108,7 +126,7 @@ public class WordService {
     }
 
     private static boolean isWordOfTheDay(String word) {
-        return WORDS.get(INDEX).equals(word);
+        return POSSIBLE_ANSWERS.get(INDEX).equals(word);
     }
 
     private static List<Integer> getIndeces(String guess, char letter) {
@@ -130,4 +148,12 @@ public class WordService {
         return guessIndices;
     }
 
+    public static void moveIndex() {
+        if (INDEX >= POSSIBLE_ANSWERS.size() - 1) {
+            INDEX = 0;
+        } else {
+            INDEX++;
+        }
+        guesses.clear();
+    }
 }
